@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BSM Logistics — Order Tracking</title>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body {
+      margin: 0;
+      background: #090d16;
+      color: #f8fafc;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px 16px;
+    }
+    .card {
+      width: 100%;
+      max-width: 460px;
+      background: #131b2e;
+      border: 1px solid #1e293b;
+      border-radius: 18px;
+      padding: 26px;
+      box-shadow: 0 14px 35px rgba(0, 0, 0, 0.45);
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 6px;
+    }
+    .logo-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #22c55e;
+      box-shadow: 0 0 10px #22c55e;
+    }
+    h1 { margin: 0; font-size: 1.5rem; letter-spacing: 0.3px; }
+    p.sub { margin: 0 0 22px; color: #94a3b8; font-size: 0.92rem; }
+    .search-box { display: flex; gap: 8px; }
+    input {
+      flex: 1;
+      padding: 13px 14px;
+      border-radius: 10px;
+      border: 1px solid #334155;
+      background: #090d16;
+      color: #fff;
+      font-size: 1rem;
+      text-transform: uppercase;
+    }
+    input:focus { outline: none; border-color: #22c55e; }
+    button {
+      padding: 13px 20px;
+      border: none;
+      border-radius: 10px;
+      background: #22c55e;
+      color: #052e16;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    button:hover { opacity: 0.92; }
+    .result {
+      margin-top: 22px;
+      background: #090d16;
+      border: 1px solid #263349;
+      border-radius: 14px;
+      padding: 18px;
+      display: none;
+    }
+    .badge {
+      display: inline-block;
+      padding: 5px 12px;
+      border-radius: 999px;
+      background: #14532d;
+      color: #86efac;
+      font-size: 0.8rem;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+    .progress-wrap {
+      width: 100%;
+      height: 8px;
+      background: #1e293b;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 16px;
+    }
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: #22c55e;
+      transition: width 0.35s ease;
+    }
+    .row { margin: 9px 0; font-size: 0.94rem; color: #e2e8f0; line-height: 1.4; }
+    .label { color: #94a3b8; font-weight: 500; }
+    .error {
+      margin-top: 16px;
+      color: #fca5a5;
+      font-size: 0.9rem;
+      display: none;
+    }
+    .footer {
+      margin-top: 22px;
+      text-align: center;
+      font-size: 0.82rem;
+      color: #64748b;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="brand">
+      <div class="logo-dot"></div>
+      <h1>BSM Logistics</h1>
+    </div>
+    <p class="sub">Enter your BSM tracking code below to check your delivery status.</p>
+
+    <div class="search-box">
+      <input id="codeInput" type="text" placeholder="e.g. BSM-101" />
+      <button onclick="trackOrder()">Track</button>
+    </div>
+
+    <div id="errorMsg" class="error">Tracking code not found. Check your code and try again.</div>
+
+    <div id="resultBox" class="result">
+      <div id="statusBadge" class="badge"></div>
+      <div class="progress-wrap">
+        <div id="progressBar" class="progress-bar"></div>
+      </div>
+      <div class="row"><span class="label">Tracking ID:</span> <span id="outCode"></span></div>
+      <div class="row"><span class="label">Item:</span> <span id="outItem"></span></div>
+      <div class="row"><span class="label">Destination:</span> <span id="outLocation"></span></div>
+      <div class="row"><span class="label">Latest Update:</span> <span id="outNote"></span></div>
+    </div>
+
+    <div class="footer">
+      Powered by <strong>BSM Logistics</strong>
+    </div>
+  </div>
+
+  <script>
+    // ==========================================
+    // EDIT OR ADD YOUR BSM ORDERS RIGHT HERE
+    // progress: 25 = Confirmed, 50 = Dispatched, 75 = Out for Delivery, 100 = Delivered
+    // ==========================================
+    const orders = {
+      "BSM-101": {
+        item: "Wireless Headphones",
+        location: "Lekki Phase 1, Lagos",
+        status: "Out for Delivery",
+        progress: 75,
+        note: "Rider is currently en route to your drop-off location."
+      },
+      "BSM-102": {
+        item: "Game Console Bundle",
+        location: "Yaba, Lagos",
+        status: "Order Confirmed",
+        progress: 25,
+        note: "Package has been logged and is being prepared for dispatch."
+      },
+      "BSM-103": {
+        item: "Sneakers (Size 43)",
+        location: "Ikeja, Lagos",
+        status: "Delivered",
+        progress: 100,
+        note: "Package delivered and signed for."
+      }
+    };
+
+    function trackOrder() {
+      const raw = document.getElementById("codeInput").value.trim().toUpperCase();
+      const resultBox = document.getElementById("resultBox");
+      const errorMsg = document.getElementById("errorMsg");
+
+      if (orders[raw]) {
+        const data = orders[raw];
+        errorMsg.style.display = "none";
+        resultBox.style.display = "block";
+        document.getElementById("statusBadge").textContent = data.status;
+        document.getElementById("progressBar").style.width = data.progress + "%";
+        document.getElementById("outCode").textContent = raw;
+        document.getElementById("outItem").textContent = data.item;
+        document.getElementById("outLocation").textContent = data.location;
+        document.getElementById("outNote").textContent = data.note;
+      } else {
+        resultBox.style.display = "none";
+        errorMsg.style.display = "block";
+      }
+    }
+
+    document.getElementById("codeInput").addEventListener("keydown", function (e) {
+      if (e.key === "Enter") trackOrder();
+    });
+  </script>
+</body>
+</html>
